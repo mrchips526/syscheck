@@ -18,3 +18,4 @@ jobs:
         with:
           scversion: stable
           severity: warning
+          additional_args: -x
