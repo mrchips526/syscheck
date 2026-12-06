@@ -4,6 +4,7 @@ TOTAL_CHECKS=0
 PASSED_CHECKS=0
 WARNING_CHECKS=0
 FAILED_CHECKS=0
+JSON_RESULTS=()
 
 log_result() {
     local status="$1"
@@ -13,35 +14,34 @@ log_result() {
     ((TOTAL_CHECKS++))
 
     case "$status" in
-        OK)
-            ((PASSED_CHECKS++))
-            echo -e "[${GREEN}OK${NC}] ${component} (${details})"
-            ;;
-        WARNING)
-            ((WARNING_CHECKS++))
-            echo -e "[${YELLOW}WARNING${NC}] ${component} (${details})"
-            ;;
-        FAILED)
-            ((FAILED_CHECKS++))
-            echo -e "[${RED}FAILED${NC}] ${component} (${details})"
-            ;;
+        OK) ((PASSED_CHECKS++)) ;;
+        WARNING) ((WARNING_CHECKS++)) ;;
+        FAILED) ((FAILED_CHECKS++)) ;;
+    esac
+
+    JSON_RESULTS+=("{\"component\":\"${component}\",\"status\":\"${status}\",\"details\":\"${details}\"}")
+
+    if [[ "$OUTPUT_MODE" == "json" ]]; then
+        return
+    fi
+
+    case "$status" in
+        OK)      echo -e "[${GREEN}OK${NC}] ${component} (${details})" ;;
+        WARNING) echo -e "[${YELLOW}WARNING${NC}] ${component} (${details})" ;;
+        FAILED)  echo -e "[${RED}FAILED${NC}] ${component} (${details})" ;;
     esac
 }
 
 check_cpu() {
-    local cores
+    local cores load_1m usage_pct
     cores=$(nproc)
-    
-    local load_1m
     load_1m=$(awk '{print $1}' /proc/loadavg)
-
-    local usage_pct
     usage_pct=$(awk -v load="$load_1m" -v cores="$cores" 'BEGIN { printf "%.0f", (load / cores) * 100 }')
 
     local status="OK"
-    if [[ "$usage_pct" -ge 90 ]]; then
+    if [[ "$usage_pct" -ge "$CPU_FAIL" ]]; then
         status="FAILED"
-    elif [[ "$usage_pct" -ge 70 ]]; then
+    elif [[ "$usage_pct" -ge "$CPU_WARN" ]]; then
         status="WARNING"
     fi
 
@@ -49,17 +49,15 @@ check_cpu() {
 }
 
 check_ram() {
-    local mem_total mem_avail
+    local mem_total mem_avail usage_pct
     mem_total=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
     mem_avail=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
-
-    local usage_pct
     usage_pct=$(awk -v total="$mem_total" -v avail="$mem_avail" 'BEGIN { printf "%.0f", ((total - avail) / total) * 100 }')
 
     local status="OK"
-    if [[ "$usage_pct" -ge 90 ]]; then
+    if [[ "$usage_pct" -ge "$RAM_FAIL" ]]; then
         status="FAILED"
-    elif [[ "$usage_pct" -ge 75 ]]; then
+    elif [[ "$usage_pct" -ge "$RAM_WARN" ]]; then
         status="WARNING"
     fi
 
@@ -71,9 +69,9 @@ check_disk() {
     usage_pct=$(df -P / | awk 'NR==2 {print $5}' | tr -d '%')
 
     local status="OK"
-    if [[ "$usage_pct" -ge 90 ]]; then
+    if [[ "$usage_pct" -ge "$DISK_FAIL" ]]; then
         status="FAILED"
-    elif [[ "$usage_pct" -ge 80 ]]; then
+    elif [[ "$usage_pct" -ge "$DISK_WARN" ]]; then
         status="WARNING"
     fi
 
@@ -114,11 +112,22 @@ check_services() {
 }
 
 print_summary() {
-    local sys_status="${GREEN}OK${NC}"
+    local raw_status="OK"
+    local colored_status="${GREEN}OK${NC}"
+
     if [[ "$FAILED_CHECKS" -gt 0 ]]; then
-        sys_status="${RED}FAILED${NC}"
+        raw_status="FAILED"
+        colored_status="${RED}FAILED${NC}"
     elif [[ "$WARNING_CHECKS" -gt 0 ]]; then
-        sys_status="${YELLOW}WARNING${NC}"
+        raw_status="WARNING"
+        colored_status="${YELLOW}WARNING${NC}"
+    fi
+
+    if [[ "$OUTPUT_MODE" == "json" ]]; then
+        local checks_json
+        checks_json=$(IFS=,; echo "${JSON_RESULTS[*]}")
+        echo "{\"hostname\":\"$(hostname)\",\"status\":\"${raw_status}\",\"summary\":{\"total\":${TOTAL_CHECKS},\"passed\":${PASSED_CHECKS},\"warnings\":${WARNING_CHECKS},\"failed\":${FAILED_CHECKS}},\"checks\":[${checks_json}]}"
+        return
     fi
 
     echo "--------------------------------"
@@ -127,6 +136,6 @@ print_summary() {
     echo "Passed        : ${PASSED_CHECKS}"
     echo "Warnings      : ${WARNING_CHECKS}"
     echo "Failed        : ${FAILED_CHECKS}"
-    echo -e "System status : ${sys_status}"
+    echo -e "System status : ${colored_status}"
     echo "--------------------------------"
 }
