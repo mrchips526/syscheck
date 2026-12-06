@@ -15,6 +15,12 @@
 - **JSON Output:** структурированный вывод результатов (`--json`) для интеграции с веб-панелями и системами мониторинга.
 - **Exit Codes:** стандартные коды возврата Linux (`0` — OK, `1` — WARNING, `2` — FAILED).
 
+## Демонстрация работы
+
+<p align="center">
+  <img src="demo.png" alt="SysCheck Terminal Output" width="650">
+</p>
+
 ## Установка и использование
 
 ```bash
