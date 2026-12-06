@@ -1,6 +1,6 @@
 # syscheck
 
-![ShellCheck Linter](https://github.com)
+[![ShellCheck Linter](https://github.com/mrchips526/syscheck/actions/workflows/shellcheck.yml/badge.svg)](https://github.com/mrchips526/syscheck/actions/workflows/shellcheck.yml)
 
 **syscheck** — компактная консольная утилита (CLI) на Bash для быстрой диагностики состояния Linux-систем и серверов.
 
