@@ -16,6 +16,4 @@ jobs:
       - name: Run ShellCheck
         uses: ludeeus/action-shellcheck@master
         with:
-          scversion: stable
           severity: warning
-          additional_args: -x
