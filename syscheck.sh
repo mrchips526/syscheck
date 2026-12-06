@@ -6,6 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 source "${SCRIPT_DIR}/lib/colors.sh"
 source "${SCRIPT_DIR}/lib/sysinfo.sh"
+source "${SCRIPT_DIR}/lib/checks.sh"
 
 print_header() {
     echo -e "${CYAN}================================${NC}"
@@ -17,6 +18,13 @@ print_header() {
 main() {
     print_header
     print_sysinfo
+
+    echo -e "${BOLD}DIAGNOSTICS${NC}"
+    check_cpu
+    check_ram
+    check_disk
+
+    print_summary
 }
 
 main "$@"
