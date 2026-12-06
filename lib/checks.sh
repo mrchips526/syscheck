@@ -80,6 +80,39 @@ check_disk() {
     log_result "$status" "DISK" "/ is ${usage_pct}% full"
 }
 
+check_network() {
+    if ping -c 1 -W 2 8.8.8.8 > /dev/null 2>&1; then
+        log_result "OK" "NETWORK" "Internet reachable (8.8.8.8)"
+    else
+        log_result "FAILED" "NETWORK" "No internet connection"
+    fi
+}
+
+check_dns() {
+    if ping -c 1 -W 2 google.com > /dev/null 2>&1; then
+        log_result "OK" "DNS" "Domain resolution working"
+    else
+        log_result "FAILED" "DNS" "Unable to resolve google.com"
+    fi
+}
+
+check_services() {
+    local services=("$@")
+
+    for service in "${services[@]}"; do
+        if ! systemctl list-unit-files "${service}.service" > /dev/null 2>&1 && ! systemctl status "$service" > /dev/null 2>&1; then
+            log_result "WARNING" "SERVICE: ${service}" "not installed"
+            continue
+        fi
+
+        if systemctl is-active --quiet "$service"; then
+            log_result "OK" "SERVICE: ${service}" "active"
+        else
+            log_result "FAILED" "SERVICE: ${service}" "inactive / failed"
+        fi
+    done
+}
+
 print_summary() {
     local sys_status="${GREEN}OK${NC}"
     if [[ "$FAILED_CHECKS" -gt 0 ]]; then

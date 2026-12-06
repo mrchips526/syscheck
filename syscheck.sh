@@ -8,6 +8,8 @@ source "${SCRIPT_DIR}/lib/colors.sh"
 source "${SCRIPT_DIR}/lib/sysinfo.sh"
 source "${SCRIPT_DIR}/lib/checks.sh"
 
+SERVICES_TO_CHECK=("cron" "ssh" "nginx")
+
 print_header() {
     echo -e "${CYAN}================================${NC}"
     echo -e "${BOLD}          SYSCHECK${NC}"
@@ -23,6 +25,9 @@ main() {
     check_cpu
     check_ram
     check_disk
+    check_network
+    check_dns
+    check_services "${SERVICES_TO_CHECK[@]}"
 
     print_summary
 }
